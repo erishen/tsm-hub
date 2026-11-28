@@ -694,6 +694,24 @@ func injectSystemMessage(body []byte, content string) ([]byte, error) {
 
 // authenticate 校验自制 Key，成功返回 Key 记录。
 func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (store.APIKey, bool) {
+	// Lume 已成为入口鉴权权威：识别来自 Lume 的内部请求，跳过 per-key 校验。
+	// tsm-hub 继续负责路由 / 协议适配 / 能力执行与用量归因（合成 key 的 ID）。
+	// 必须 BillingAuthority=lume 且密钥非空才生效（config.json 热重载，可秒级回滚）。
+	st := s.store.Settings()
+	if st.BillingAuthority == "lume" && st.LumeInternalSecret != "" {
+		if provided := r.Header.Get("X-Lume-Internal"); provided != "" &&
+			auth.ConstantTimeEqual(provided, st.LumeInternalSecret) {
+			return store.APIKey{
+				ID:     "lume-internal",
+				Name:   "Lume gateway",
+				Prefix: auth.Prefix,
+				Enabled: true,
+				// Models/Quota 留零值 = 不限制；AgentDisabled 留 false = 保持
+				// 原有 agent 能力行为，避免切换引入功能回归。
+			}, true
+		}
+	}
+
 	raw := auth.Extract(r.Header.Get("Authorization"))
 	if raw == "" {
 		raw = auth.Extract(r.Header.Get("X-Api-Key"))
