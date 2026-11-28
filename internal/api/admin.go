@@ -350,6 +350,8 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 		"smart":              st.Smart,
 		"data_file":          s.store.Path(),
 		"admin_token_set":    st.AdminToken != "",
+		"billing_authority":  st.BillingAuthority,
+		// lume_internal_secret 故意不回显（避免密钥经管理 API 泄露）。
 	})
 }
 
@@ -363,6 +365,9 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		Smart              *store.SmartScoreCfg   `json:"smart"`
 		AuditRetentionDays int                    `json:"audit_retention_days"`
 		UsageRetentionDays int                    `json:"usage_retention_days"`
+		// 内部入口灰度开关：切 "lume" 启用 Lume 已鉴权分支；切回 "tsm-hub" 回滚。
+		BillingAuthority   string                 `json:"billing_authority"`
+		LumeInternalSecret string                 `json:"lume_internal_secret"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&patch); err != nil {
 		writeError(w, http.StatusBadRequest, "bad_request", "invalid json: "+err.Error())
@@ -388,6 +393,12 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 			for k, v := range patch.Pricing {
 				c.Settings.Pricing[k] = v
 			}
+		}
+		if patch.BillingAuthority != "" {
+			c.Settings.BillingAuthority = patch.BillingAuthority
+		}
+		if patch.LumeInternalSecret != "" {
+			c.Settings.LumeInternalSecret = patch.LumeInternalSecret
 		}
 		if patch.Smart != nil {
 			c.Settings.Smart = *patch.Smart

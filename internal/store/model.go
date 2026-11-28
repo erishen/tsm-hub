@@ -86,6 +86,14 @@ type Settings struct {
 	TLS TLSCfg `json:"tls,omitempty"`
 	// CORS 是跨域资源共享配置；浏览器端直接调用网关时需要。
 	CORS CORSCfg `json:"cors,omitempty"`
+	// BillingAuthority 标记当前鉴权/计费权威："tsm-hub"(默认，空同) | "lume"。
+	// 与 LumeInternalSecret 同时满足时，/v1 请求走 Lume 已鉴权分支。
+	// 存 config.json 可热重载（watchConfig 300ms），用于灰度与秒级回滚。
+	BillingAuthority string `json:"billing_authority,omitempty"`
+	// LumeInternalSecret 是 Lume → tsm-hub 的内部入口共享密钥。
+	// 空 = 关闭内部入口；非空且 BillingAuthority=lume 时生效。
+	// 不通过 GET /api/admin/settings 回显（避免密钥泄露）。
+	LumeInternalSecret string `json:"lume_internal_secret,omitempty"`
 }
 
 // TLSCfg 配置网关的 HTTPS/TLS 终端。
