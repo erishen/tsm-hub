@@ -110,6 +110,59 @@ func TestParseEnvOverride(t *testing.T) {
 	}
 }
 
+func TestParseNoWebFlag(t *testing.T) {
+	c, err := Parse([]string{"-no-web"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !c.NoWeb {
+		t.Fatal("expected NoWeb true via -no-web flag")
+	}
+	// 默认应为 false。
+	c2, err := Parse([]string{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if c2.NoWeb {
+		t.Fatal("expected NoWeb false by default")
+	}
+}
+
+func TestParseNoWebEnv(t *testing.T) {
+	t.Setenv("TSM_HUB_NO_WEB", "1")
+	c, err := Parse([]string{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !c.NoWeb {
+		t.Fatal("expected NoWeb true via TSM_HUB_NO_WEB=1")
+	}
+}
+
+func TestEnvBoolOrFallback(t *testing.T) {
+	if got := envBoolOrFallback("A", "B", "C"); got {
+		t.Fatal("default should be false")
+	}
+	t.Setenv("A", "true")
+	if !envBoolOrFallback("A", "B", "C") {
+		t.Fatal("true should parse")
+	}
+	t.Setenv("A", "")
+	t.Setenv("B", "YES")
+	if !envBoolOrFallback("A", "B", "C") {
+		t.Fatal("gateway fallback YES should parse")
+	}
+	t.Setenv("B", "")
+	t.Setenv("C", "on")
+	if !envBoolOrFallback("A", "B", "C") {
+		t.Fatal("router fallback on should parse")
+	}
+	t.Setenv("C", "0")
+	if envBoolOrFallback("A", "B", "C") {
+		t.Fatal("0 should parse as false")
+	}
+}
+
 func TestParseEmptyDataDir(t *testing.T) {
 	if _, err := Parse([]string{"-data", ""}); err == nil {
 		t.Fatal("expected error for empty data dir")

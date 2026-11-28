@@ -157,6 +157,7 @@ func run(cfg config.Config) error {
 		Proxy:   px,
 		Skills:  skills.New(settings.SkillsDir),
 		Logger:  logger,
+		NoWeb:   cfg.NoWeb,
 	})
 
 	httpSrv := &http.Server{
@@ -195,7 +196,11 @@ func run(cfg config.Config) error {
 		logger.Info("tsm-hub listening",
 			"addr", listen, "scheme", scheme, "version", version,
 			"config", cfg.ConfigFile(), "data", cfg.DataDir)
-		logger.Info("admin console", "url", consoleURL(listen, settings.TLS.Enabled), "admin_token_set", settings.AdminToken != "")
+		if cfg.NoWeb {
+			logger.Info("embedded admin console disabled; UI is served by an external console (e.g. tsmhub-lume)")
+		} else {
+			logger.Info("admin console", "url", consoleURL(listen, settings.TLS.Enabled), "admin_token_set", settings.AdminToken != "")
+		}
 		var err error
 		if settings.TLS.Enabled {
 			err = httpSrv.ListenAndServeTLS(settings.TLS.CertFile, settings.TLS.KeyFile)

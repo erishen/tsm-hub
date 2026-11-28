@@ -148,6 +148,11 @@ TSM_HUB_DATA_DIR=./data
 TSM_HUB_ADMIN_TOKEN=your-admin-token
 TSM_HUB_LOG_LEVEL=info
 
+# 不伺服内嵌 Angular 管理控制台（网关只暴露 /v1/*、/api/admin/*、/healthz、
+# /metrics、/a2a、/peer/*）。UI 由外部控制台承担（如 tsmhub-lume），用于
+# 「网关 + 外部控制台」分离部署。也可用 -no-web flag。
+# TSM_HUB_NO_WEB=1
+
 # At-rest encryption (optional): master key for AES-256-GCM sealing of
 # providers[].api_key in config.json. 32 bytes as 64-char hex or 44-char base64.
 # Unset = keys stay as env:/plaintext (backward compatible); malformed key
