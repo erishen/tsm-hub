@@ -1,0 +1,4 @@
+# 阶段 3 切换镜像：复用现有 tsm-hub 镜像的运行环境，只替换交叉编译的新二进制。
+# 网络无法拉取 golang:1.26-alpine，因此用本地 Go 交叉编译产物。
+FROM tsm-hub:latest
+COPY .go-cache/tsm-hub-linux-arm64 /usr/local/bin/tsm-hub
