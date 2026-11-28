@@ -25,6 +25,10 @@ type Config struct {
 	AdminToken string
 	LogLevel   string
 	Version    bool
+	// NoWeb 不伺服内嵌 Angular 管理控制台：网关只暴露 /v1/*、/api/admin/*、
+	// /healthz、/metrics、/a2a、/peer/*。供外部控制台（如 tsmhub-lume）承担 UI，
+	// 用于「网关 + 外部控制台」分离部署。默认 false = 伺服内嵌控制台（现状）。
+	NoWeb bool
 }
 
 // envOrFallback 按优先级读取环境变量：TSM_HUB_* → TSM_HUB_* → LLM_ROUTER_*，都没有则返回默认值。
@@ -46,12 +50,24 @@ func DefaultDataDir() string {
 	return envOrFallback("TSM_HUB_DATA_DIR", "TSM_HUB_DATA_DIR", "LLM_ROUTER_DATA_DIR", "data")
 }
 
+// envBoolOrFallback 按优先级读取布尔环境变量（TSM_HUB_* → TSM_HUB_* → LLM_ROUTER_*），
+// 识别 1/true/yes/on（大小写不敏感）；均未设置或为空则返回 false。
+func envBoolOrFallback(hubKey, gatewayKey, routerKey string) bool {
+	switch strings.ToLower(strings.TrimSpace(envOrFallback(hubKey, gatewayKey, routerKey, ""))) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
+
 // Parse 解析命令行参数与环境变量。
 func Parse(args []string) (Config, error) {
 	c := Config{
 		DataDir:    DefaultDataDir(),
 		AdminToken: envOrFallback("TSM_HUB_ADMIN_TOKEN", "TSM_HUB_ADMIN_TOKEN", "LLM_ROUTER_ADMIN_TOKEN", ""),
 		LogLevel:   envOrFallback("TSM_HUB_LOG_LEVEL", "TSM_HUB_LOG_LEVEL", "LLM_ROUTER_LOG_LEVEL", "info"),
+		NoWeb:      envBoolOrFallback("TSM_HUB_NO_WEB", "TSM_HUB_NO_WEB", "LLM_ROUTER_NO_WEB"),
 	}
 	fs := flag.NewFlagSet("tsm-hub", flag.ContinueOnError)
 	fs.StringVar(&c.Listen, "addr", envOrFallback("TSM_HUB_ADDR", "TSM_HUB_ADDR", "LLM_ROUTER_ADDR", ""), "监听地址，如 :9070（覆盖配置文件）")
@@ -59,6 +75,7 @@ func Parse(args []string) (Config, error) {
 	fs.StringVar(&c.AdminToken, "admin-token", c.AdminToken, "管理口令（覆盖配置文件）")
 	fs.StringVar(&c.LogLevel, "log-level", c.LogLevel, "日志级别：debug|info|warn|error")
 	fs.BoolVar(&c.Version, "version", false, "打印版本并退出")
+	fs.BoolVar(&c.NoWeb, "no-web", c.NoWeb, "不伺服内嵌管理控制台（网关只暴露 API，UI 由外部控制台如 tsmhub-lume 承担）")
 	if err := fs.Parse(args); err != nil {
 		return c, err
 	}
@@ -98,6 +115,7 @@ flags:
   -data string         数据目录（默认 ./data 或 $TSM_HUB_DATA_DIR）
   -admin-token string  管理口令（也可用 $TSM_HUB_ADMIN_TOKEN）
   -log-level string    日志级别 debug|info|warn|error（默认 info）
+  -no-web              不伺服内嵌管理控制台（UI 由外部控制台如 tsmhub-lume 承担）
   -version             打印版本
 
 示例:

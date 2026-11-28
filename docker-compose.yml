@@ -4,8 +4,11 @@ services:
     image: tsm-hub:latest
     container_name: tsm-hub
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:19070:9070"  # 仅本机回环可访问（外部端口 >10000），容器内仍监听 9070
+    # ⚠️ 对外入口已切换到 tsmhub-lume（127.0.0.1:18108）。
+    # tsm-hub 只作内部网关（容器网络 tsm-hub_default 内 tsm-hub:9070），
+    # 不再暴露宿主端口：管理控制台也已禁用（TSM_HUB_NO_WEB=1，见下方 environment），
+    # 浏览器只该访问 tsmhub-lume。需要临时直连调试时取消下面一行注释：
+    # - "127.0.0.1:19070:9070"
     volumes:
       - ./data:/data
       # 技能库（gitmodules 子模块）只读挂载进容器，供技能注入/执行使用
@@ -15,6 +18,10 @@ services:
       # 如果想复用挂载的 ./data/config.json 中的 admin_token，注释掉下面这行即可
       # TSM_HUB_ADMIN_TOKEN: change-me-admin
       TSM_HUB_LOG_LEVEL: info
+      # 不伺服内嵌 Angular 管理控制台：网关只提供 /v1/*、/api/admin/*、/healthz、
+      # /metrics、/a2a、/peer/*。UI 由外部控制台 tsmhub-lume 承担（唯一外部入口）。
+      # 未来 tsm-hub 整体下线后，此变量与 tsm-hub 服务一并移除。
+      TSM_HUB_NO_WEB: "1"
       # 智能路由策略（可选）：cost_first / stability_first / task_aware / balanced
       # TSM_HUB_SMART_STRATEGY: stability_first
       # TSM_HUB_SMART_COST_WEIGHT: 40

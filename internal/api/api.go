@@ -58,6 +58,9 @@ type Server struct {
 	// a2a 是可选的 A2A/peer 面（未配凭据时为 nil，整面不挂载）。
 	a2a *a2a.Server
 
+	// noWeb 为 true 时不挂载内嵌 Angular 控制台（网关只提供 API）。
+	noWeb bool
+
 	loginMu    sync.Mutex
 	loginFails map[string]loginFail // ip -> 失败登录状态（暴力尝试防护）
 
@@ -75,6 +78,9 @@ type Options struct {
 	Proxy   *proxy.Proxy
 	Skills  *skills.Library
 	Logger  *slog.Logger
+	// NoWeb 不伺服内嵌 Angular 管理控制台：网关只暴露 /v1/*、/api/admin/*、
+	// /healthz、/metrics、/a2a、/peer/*。UI 由外部控制台（如 tsmhub-lume）承担。
+	NoWeb bool
 }
 
 // New 创建 Server。
@@ -92,6 +98,7 @@ func New(o Options) *Server {
 		sess:         auth.NewSession(12 * time.Hour),
 		logger:       o.Logger,
 		skills:       o.Skills,
+		noWeb:        o.NoWeb,
 		startAt:      time.Now(),
 		statusCounts: map[string]int64{},
 		denyCounts:   map[string]int64{},
@@ -216,21 +223,17 @@ func (s *Server) Handler() http.Handler {
 		mux.HandleFunc("/peer/relay", s.a2a.HandlePeerRelay)
 	}
 
-	// 前端。
-	if webHandler, err := web.Handler(); err == nil {
+	// 前端：默认伺服内嵌 Angular 控制台；-no-web 时不挂载（网关只提供 API，
+	// UI 由外部控制台如 tsmhub-lume 承担）。网关核心路由（/v1/*、/api/admin/*、
+	// /healthz、/metrics、/a2a、/peer/*）不受影响，始终注册。
+	if s.noWeb {
+		s.logger.Info("embedded admin console disabled (-no-web); serving gateway API only")
+		mux.HandleFunc("/", s.rootFallback)
+	} else if webHandler, err := web.Handler(); err == nil {
 		mux.Handle("/", webHandler)
 	} else {
 		s.logger.Warn("web assets unavailable", "err", err)
-		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/" {
-				writeJSON(w, http.StatusOK, map[string]any{
-					"service": "tsm-hub",
-					"docs":    "/api/admin/overview (需要管理口令)",
-				})
-				return
-			}
-			http.NotFound(w, r)
-		})
+		mux.HandleFunc("/", s.rootFallback)
 	}
 	handler := s.withRecovery(mux)
 	// CORS 中间件（仅在配置启用时生效）
@@ -238,6 +241,19 @@ func (s *Server) Handler() http.Handler {
 		handler = newCORSMiddleware(s.store.Settings().CORS).Wrap(handler)
 	}
 	return handler
+}
+
+// rootFallback 在控制台产物不可用或 -no-web 已禁用时兜底根路径：返回服务元信息，
+// 其余路径一律 404。网关核心端点（/v1/*、/api/admin/* 等）由上方 mux 注册，不受影响。
+func (s *Server) rootFallback(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/" {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"service": "tsm-hub",
+			"docs":    "/api/admin/overview (需要管理口令)",
+		})
+		return
+	}
+	http.NotFound(w, r)
 }
 
 // ---------- 中间件 ----------
