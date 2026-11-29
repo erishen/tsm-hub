@@ -22,7 +22,8 @@ scrape_configs:
   # 不要写 127.0.0.1:19070 —— 那是 Prometheus 容器自身的 loopback。
   # 也不要改绑 0.0.0.0 暴露 /metrics：该端点不鉴权，会泄露 provider 名与请求量。
   - job_name: tsm-hub
-    # tsm-hub 已下线：指标改由 tsmhub-lume:18108/lume/metrics 提供（同名 tsm_hub_* family）。
+    # tsm-hub 容器已下线，tsmhub-lume 接管 tsm-hub:9070 的 DNS alias 与端口，
+    # 指标由 Lume 的 /lume/metrics 提供（同名 tsm_hub_* family）。
     # 缺失 family：http_first_byte_* / upstream_error_classes_total（Lume 无 HTTP 层埋点），
     # 相关告警在 prometheus.rules.yml 中已注释标注。
     metrics_path: /lume/metrics
@@ -41,7 +42,7 @@ scrape_configs:
         regex: "^(up|scrape_.+|tsm_hub_.+)$"
         action: keep
     static_configs:
-      - targets: ["tsmhub-lume:18108"]
+      - targets: ["tsm-hub:9070"]
         labels:
           service: tsm-hub
           env: local
@@ -98,7 +99,7 @@ scrape_configs:
         regex: "^(up|scrape_.+|probe_.+)$"
         action: keep
     static_configs:
-      - targets: ["http://tsmhub-lume:18108/api/health"]
+      - targets: ["http://tsm-hub:9070/api/health"]
         labels: { probe_name: tsm-hub-healthz, service: tsm-hub }
     relabel_configs:
       - source_labels: [__address__]
