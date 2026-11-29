@@ -5,7 +5,7 @@ go 1.26.11
 require (
 	github.com/dop251/goja v0.0.0-20260906210903-70ad66ec7ce4
 	github.com/fsnotify/fsnotify v1.10.1
-	modernc.org/sqlite v1.62.0
+	modernc.org/sqlite v1.63.0
 )
 
 require (
