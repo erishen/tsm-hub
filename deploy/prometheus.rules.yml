@@ -171,23 +171,15 @@ groups:
   # 只有 build_seconds / deploy_seconds 是直方图，可安全用 histogram_quantile + rate。
   - name: cicdkit
     rules:
-      - alert: CicdkitDown
-        expr: up{job="cicdkit"} == 0 or absent(up{job="cicdkit"})
+      # 原 CicdkitDown（job="cicdkit"）已删除：容器项目下线，absent() 会永久告警。
+      # cicdkit-lume 现为唯一数据源，告警提级为 critical。
+      - alert: CicdkitLumeDown
+        expr: up{job="cicdkit-lume"} == 0 or absent(up{job="cicdkit-lume"})
         for: 3m
         labels:
           severity: critical
         annotations:
           summary: "cicdkit /metrics 抓取失败"
-          description: "Prometheus 连续 3 分钟无法从 cicdkit:8080/metrics 取到指标（经共享网络 cicd-monitor）。检查 cicdkit 容器是否存活、是否已加入 cicd-monitor 网络（docker network inspect cicd-monitor）。"
-
-      # 并行期：lume 侧独立告警（先 warning，正式切换后再提级）。
-      - alert: CicdkitLumeDown
-        expr: up{job="cicdkit-lume"} == 0 or absent(up{job="cicdkit-lume"})
-        for: 3m
-        labels:
-          severity: warning
-        annotations:
-          summary: "cicdkit-lume /metrics 抓取失败"
           description: "Prometheus 连续 3 分钟无法从 cicdkit-lume:18107/metrics/cicdkit 取到指标。检查容器是否存活、是否在 cicd-monitor 网络里（docker network inspect cicd-monitor）。"
 
       # 控制面活着但执行面掉了：此时页面能开、任务能提交，全卡在 queued，
