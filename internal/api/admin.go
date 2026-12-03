@@ -366,8 +366,8 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		AuditRetentionDays int                    `json:"audit_retention_days"`
 		UsageRetentionDays int                    `json:"usage_retention_days"`
 		// 内部入口灰度开关：切 "lume" 启用 Lume 已鉴权分支；切回 "tsm-hub" 回滚。
-		BillingAuthority   string                 `json:"billing_authority"`
-		LumeInternalSecret string                 `json:"lume_internal_secret"`
+		BillingAuthority   string `json:"billing_authority"`
+		LumeInternalSecret string `json:"lume_internal_secret"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&patch); err != nil {
 		writeError(w, http.StatusBadRequest, "bad_request", "invalid json: "+err.Error())
