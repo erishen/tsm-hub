@@ -1,8 +1,30 @@
 # pnpm 11+ 配置（package.json 的 pnpm.* 字段已不被读取）
 overrides:
-  minimatch: 11.0.1
-  # node-tar 多枚 high advisory 只在 8.0.2+ 修好；6.x/7.x 分支均无补丁。
+  # 这一组是 Dependabot 报出来的传递依赖补丁点，全部落在 web 的开发工具链
+  # （Angular CLI / webpack-dev-server / vite / sigstore）里，不进前端产物；
+  # 统一按“最低非脆弱版本”钉，避免上游各分支继续拉旧版。
+  minimatch: 11.0.8
   tar: 8.0.2
+  websocket-driver: 0.8.2
+  shell-quote: 1.11.0
+  proxy-addr: 2.0.8
+  piscina: 4.9.4
+  cross-spawn: 7.1.0
+  node-forge: 1.4.1
+  follow-redirects: 1.16.2
+  ws: 8.23.0
+  launch-editor: 2.14.2
+  vite: 6.4.4
+  webpack-dev-server: 5.2.6
+  body-parser: 1.20.9
+  compression: 1.8.2
+  qs: 6.16.1
+  postcss: 8.5.23
+  terser: 5.51.3
+  ip-address: 10.7.4
+  fast-uri: 3.1.9
+  esbuild: 0.28.1
+  '@babel/core': 7.29.6
 
 # pnpm approve-builds 审批结果：未列出的构建脚本按 strictDepBuilds=true 全部拒绝。
 # 与迁移前的 onlyBuiltDependencies: [esbuild] 等价——只放行 Angular 构建硬依赖，
