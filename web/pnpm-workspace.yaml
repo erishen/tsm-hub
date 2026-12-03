@@ -1,6 +1,8 @@
 # pnpm 11+ 配置（package.json 的 pnpm.* 字段已不被读取）
 overrides:
   minimatch: 11.0.1
+  # node-tar 多枚 high advisory 只在 8.0.2+ 修好；6.x/7.x 分支均无补丁。
+  tar: 8.0.2
 
 # pnpm approve-builds 审批结果：未列出的构建脚本按 strictDepBuilds=true 全部拒绝。
 # 与迁移前的 onlyBuiltDependencies: [esbuild] 等价——只放行 Angular 构建硬依赖，
