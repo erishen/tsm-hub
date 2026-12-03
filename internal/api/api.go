@@ -702,9 +702,9 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (store.API
 		if provided := r.Header.Get("X-Lume-Internal"); provided != "" &&
 			auth.ConstantTimeEqual(provided, st.LumeInternalSecret) {
 			return store.APIKey{
-				ID:     "lume-internal",
-				Name:   "Lume gateway",
-				Prefix: auth.Prefix,
+				ID:      "lume-internal",
+				Name:    "Lume gateway",
+				Prefix:  auth.Prefix,
 				Enabled: true,
 				// Models/Quota 留零值 = 不限制；AgentDisabled 留 false = 保持
 				// 原有 agent 能力行为，避免切换引入功能回归。
