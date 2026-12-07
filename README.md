@@ -1,5 +1,7 @@
 # tsm-hub
 
+> **2026-12 起运行归属已迁移**：监控栈（Prometheus / Alertmanager / Grafana / 钉钉桥 / blackbox）、MCP 桥的构建上下文与全部配置，已迁至 [tsmhub-lume](../tsmhub-lume) 仓库的 `deploy/`，由该仓库的 `docker-compose.yml` + `docker-compose.services.yml` 统一启动。本仓库的 `deploy/` 目录已移除，`make alert-check` / `make dashboard-check` 一并迁走；下文涉及 `deploy/...` 的路径与命令均属迁移前的历史说明。
+
 > **AI Capability Hub & LLM Gateway** — unify models, tools, skills, MCPs, sandbox, memory with discovery and promotion across 13+ providers.
 > Expose only your own `sk-tr-…` keys to clients; internally route OpenAI-compatible requests to multiple configured upstream providers,
 > with a built-in capability pool (generic tools + Agent Skills + MCP servers + Docker sandbox + session memory) that every downstream client gets for free.
@@ -428,7 +430,7 @@ TSM_HUB_PEER_ROOT=<与 Lume 同值>   # derived 模式（推荐，防冒充）
    - tsm-hub 的 `data/peers-identity.json` 的 `peers` 要含 lume 节点的**实际运行名**
      （即对方 `.env` 的 `PEER_NAME`；本项目为 `resolve-lume`，不要写 `lume-a2a` 这类历史别名）；
    - lume 的 `.data/peers-identity.json` 的 `peers` 要含 `tsm-hub`（或在其 `PEER_REG_DIR`
-     自注册目录放 `tsm-hub.json`）。
+     自注册目录放 `tsmhub-lume.json`）。
    - 缺任一边都是单向通，报错为 `unknown peer '<name>' (not in registry)`：看到这行先核
      节点名，不要去核密钥。
 3. **生效方式不同**：lume 侧 `known()` 每次请求重读注册表（改完即生效）；tsm-hub 侧启动时
@@ -688,7 +690,7 @@ the bridges, probe and DingTalk bridge publish no host port at all.
 | `deploy/dingtalk_bridge.py` | stdlib only: Alertmanager webhook -> DingTalk markdown + HMAC signing; see below |
 | `deploy/mcp_gateway.c` | `GET /metrics` for the C bridges, emitting `mcp_gateway_*`; both bridge Dockerfiles share this source |
 | `deploy/grafana/provisioning/` | Prometheus datasource (`uid: prometheus`) + dashboard provider |
-| `deploy/grafana/dashboards/tsm-hub.json` | 39 panels (v9, panel 36 now documents the counter-scope caveat), four variables; cost panel uses its own 24h window |
+| `deploy/grafana/dashboards/tsmhub-lume.json` | 39 panels (v9, panel 36 now documents the counter-scope caveat), four variables; cost panel uses its own 24h window |
 
 **Metric groups** (all names below omit the common `tsm_hub_` prefix; every group reuses
 existing in-memory aggregates — no new state, no business-path changes):
@@ -743,11 +745,11 @@ Caveats:
   applies a **15-minute lazy TTL**: `Latency()` / `Health()` / `Snapshot()` return 0 once
   a provider has had no success for 15m, so a stale value restored from the SQLite health
   snapshot can no longer masquerade as current latency or skew `Router.Pick` downranking.
-  The alert `TSMHubUpstreamLatencyHigh` additionally requires fresh successes in the last
+  The alert `TSMHubLumeUpstreamLatencyHigh` additionally requires fresh successes in the last
   15m as a defensive second guard.
 - In blackbox probing, `degraded=true` **still counts as success**: an unhealthy provider
-  is a provider-level issue handled by `TSMHubProviderUnhealthy`; the probe only answers
-  "is the gateway responding at all". `TSMHubBlackboxExporterDown` watches the probe
+  is a provider-level issue handled by `TSMHubLumeProviderUnhealthy`; the probe only answers
+  "is the gateway responding at all". `TSMHubLumeBlackboxExporterDown` watches the probe
   itself — without it, an all-absent `probe_success` cannot be attributed.
 - Cumulative token / cost / scene / tool-source metrics exist, but there are deliberately
   **no per-key, per-model or per-tool dimensions** — those are high-cardinality. Per-key
@@ -785,8 +787,8 @@ Prometheus (rules) -> alertmanager:9093 -> dingtalk-bridge:8060 -> DingTalk grou
 Alertmanager's webhook payload is not a DingTalk message, and DingTalk's "signed"
 security mode requires a fresh `timestamp` + `HMAC-SHA256(secret, ts+"\n"+secret)`
 on every request. `deploy/dingtalk_bridge.py` (stdlib only, no published host port)
-does both. Of the 12 alerts, `TSMHubAlertmanagerDown` and
-`TSMHubDingtalkNotificationsFailing` are **self-referential**: when the notification
+does both. Of the 12 alerts, `TSMHubLumeAlertmanagerDown` and
+`TSMHubLumeDingtalkNotificationsFailing` are **self-referential**: when the notification
 pipeline is down they cannot be delivered either — dashboard panels 21–25 exist for
 exactly that case. The 3 blackbox alerts are likewise undeliverable if the probe
 itself dies; `up{job="blackbox-exporter"}` and panels 28–31 cover that gap.
@@ -813,7 +815,7 @@ now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 end=$(date -u -v+2M +%Y-%m-%dT%H:%M:%SZ)   # macOS; Linux: date -u -d '+2 minutes' ...
 curl --noproxy '*' -X POST http://127.0.0.1:19093/api/v2/alerts \
   -H 'Content-Type: application/json' \
-  -d "[{\"labels\":{\"alertname\":\"TSMHubNotificationTest\",\"severity\":\"info\"},\"annotations\":{\"summary\":\"DingTalk pipeline smoke test\",\"description\":\"Safe to ignore; the alert ends in 2 minutes\"},\"startsAt\":\"$now\",\"endsAt\":\"$end\"}]"
+  -d "[{\"labels\":{\"alertname\":\"TSMHubLumeNotificationTest\",\"severity\":\"info\"},\"annotations\":{\"summary\":\"DingTalk pipeline smoke test\",\"description\":\"Safe to ignore; the alert ends in 2 minutes\"},\"startsAt\":\"$now\",\"endsAt\":\"$end\"}]"
 ```
 
 The group first receives the "firing" message, then a "resolved" message once the
@@ -824,7 +826,7 @@ flapping upstream cannot spam the group with resolve/re-fire pairs. A single req
 can also be dry-run inside the container with an `X-Dingtalk-Dry-Run: 1` header.
 
 **Day-to-day**: create silences in the Alertmanager UI
-(<http://127.0.0.1:19093/#/silences>); `TSMHubDown` inhibits all `warning|info`
+(<http://127.0.0.1:19093/#/silences>); `TSMHubLumeDown` inhibits all `warning|info`
 alerts so a gateway outage does not flood the group with downstream symptoms;
 `group_by: [alertname, provider]` merges related alerts and `repeat_interval: 4h`
 repeats unresolved ones every 4 hours.

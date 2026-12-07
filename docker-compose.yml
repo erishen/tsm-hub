@@ -277,7 +277,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_SERVER_ROOT_URL: "http://127.0.0.1:19091/"
       # 登录后直接落到网关监控面板，不必先去 Dashboards 里找。
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/tsm-hub.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/tsmhub-lume.json
     volumes:
       # 只挂这两个子目录，保留镜像自带的 plugins/ 与 alerting/ 空目录。
       # 覆盖整个 provisioning/ 会让 Grafana 启动时刷 "no such file or directory" error。
@@ -332,7 +332,7 @@ services:
       DINGTALK_WEBHOOK_SECRET: ${DINGTALK_WEBHOOK_SECRET:-}
       DINGTALK_KEYWORD: ${DINGTALK_KEYWORD:-告警}
       DINGTALK_DRY_RUN: ${DINGTALK_DRY_RUN:-0}
-      DINGTALK_HTTP_TIMEOUT: "10"
+      DINGTALK_HTTP_TIMEOUT: "15"
       # 消息里的跳转链接；手机要能打开时改成宿主局域网地址。
       PROMETHEUS_EXTERNAL_URL: "http://127.0.0.1:19092"
       GRAFANA_EXTERNAL_URL: "http://127.0.0.1:19091"

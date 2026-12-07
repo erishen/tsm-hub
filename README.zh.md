@@ -1,5 +1,7 @@
 # tsm-hub
 
+> **2026-12 起运行归属已迁移**：监控栈（Prometheus / Alertmanager / Grafana / 钉钉桥 / blackbox）、MCP 桥的构建上下文与全部配置，已迁至 [tsmhub-lume](../tsmhub-lume) 仓库的 `deploy/`，由该仓库的 `docker-compose.yml` + `docker-compose.services.yml` 统一启动。本仓库的 `deploy/` 目录已移除，`make alert-check` / `make dashboard-check` 一并迁走；下文涉及 `deploy/...` 的路径与命令均属迁移前的历史说明。
+
 > 自制 Token Key + 智能路由的 LLM 网关：对外只暴露自己签发的 `sk-tr-…` Key，
 > 内部把 OpenAI 兼容请求智能路由到配置好的多家上游模型。
 
@@ -516,7 +518,7 @@ docker compose exec grafana grafana cli admin reset-admin-password '<新口令>'
 | `deploy/dingtalk_bridge.py` | 仅标准库：Alertmanager webhook → 钉钉 markdown + 加签；见下节 |
 | `deploy/mcp_gateway.c` | C 版桥的 `GET /metrics`，输出 `mcp_gateway_*`；两个桥 Dockerfile 共用这份源码 |
 | `deploy/grafana/provisioning/` | Prometheus 数据源（`uid: prometheus`）+ 面板自动加载 |
-| `deploy/grafana/dashboards/tsm-hub.json` | 39 个面板（v9，面板 36 补了分类计数口径说明）、4 个变量；成本面板单独看 24h |
+| `deploy/grafana/dashboards/tsmhub-lume.json` | 39 个面板（v9，面板 36 补了分类计数口径说明）、4 个变量；成本面板单独看 24h |
 
 **指标分层**（下表指标名均省略统一前缀 `tsm_hub_`；全部复用已有内存聚合，不新增状态、不改业务路径）：
 
@@ -563,11 +565,11 @@ docker compose exec grafana grafana cli admin reset-admin-password '<新口令>'
 - ⚠️ EWMA **只在一次上游成功时更新**。`internal/router/health.go` 已加 **15 分钟惰性 TTL**：
   超过 15m 没有成功请求时，`Latency()` / `Health()` / `Snapshot()` 一律返回 0，
   从 SQLite 健康快照恢复的陈旧值不会再被当成实时延迟、也不会再让 `Router.Pick`
-  的延迟降权长期误判。`TSMHubUpstreamLatencyHigh` 告警还额外要求「近 15m 有成功
+  的延迟降权长期误判。`TSMHubLumeUpstreamLatencyHigh` 告警还额外要求「近 15m 有成功
   样本」作为双保险。
 - 黑盒探测里 `degraded=true` **仍算成功**：上游被摘除是 provider 级问题，由
-  `TSMHubProviderUnhealthy` 负责；黑盒只回答「整台网关是否应答」。
-  `TSMHubBlackboxExporterDown` 单独盯探针自身，否则 `probe_success` 全 absent 时
+  `TSMHubLumeProviderUnhealthy` 负责；黑盒只回答「整台网关是否应答」。
+  `TSMHubLumeBlackboxExporterDown` 单独盯探针自身，否则 `probe_success` 全 absent 时
   分不清是探针挂了还是目标挂了。
 - 有累计 token / 成本 / 场景 / 工具来源指标，但**刻意没有按 Key、按 model、按 tool 名**的
   维度：这些是高基数字段。按 Key 的明细仍在 `data/usage/*.jsonl` 与 `/api/admin/usage`。
@@ -601,7 +603,7 @@ Prometheus (rules) → alertmanager:9093 → dingtalk-bridge:8060 → 钉钉群�
 Alertmanager 的 webhook 协议与钉钉机器人不兼容，且钉钉「加签」要求每个请求带
 `timestamp` + `HMAC-SHA256(secret, ts+"\n"+secret)` 动态签名，
 所以加了 `deploy/dingtalk_bridge.py`（仅 Python 标准库、不发布宿主端口）。
-12 条告警里 `TSMHubAlertmanagerDown` / `TSMHubDingtalkNotificationsFailing` 是
+12 条告警里 `TSMHubLumeAlertmanagerDown` / `TSMHubLumeDingtalkNotificationsFailing` 是
 **自指告警**：通知链路本身挂掉时它们也送不出去，靠 Grafana 的通知链路面板（21–25）发现。
 黑盒探测的 3 条规则在探针自身挂掉时也送不出去，由
 `up{job="blackbox-exporter"}` 与面板 28–31 兜底。
@@ -627,7 +629,7 @@ now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 end=$(date -u -v+2M +%Y-%m-%dT%H:%M:%SZ)   # macOS；Linux 用 date -u -d '+2 minutes' ...
 curl --noproxy '*' -X POST http://127.0.0.1:19093/api/v2/alerts \
   -H 'Content-Type: application/json' \
-  -d "[{\"labels\":{\"alertname\":\"TSMHubNotificationTest\",\"severity\":\"info\"},\"annotations\":{\"summary\":\"钉钉通知链路联调测试\",\"description\":\"收到后可忽略，告警 2 分钟后结束\"},\"startsAt\":\"$now\",\"endsAt\":\"$end\"}]"
+  -d "[{\"labels\":{\"alertname\":\"TSMHubLumeNotificationTest\",\"severity\":\"info\"},\"annotations\":{\"summary\":\"钉钉通知链路联调测试\",\"description\":\"收到后可忽略，告警 2 分钟后结束\"},\"startsAt\":\"$now\",\"endsAt\":\"$end\"}]"
 ```
 
 群里会先收到「触发」消息；`send_resolved: true` 已启用，告警结束（`endsAt` 到期或
@@ -636,7 +638,7 @@ curl --noproxy '*' -X POST http://127.0.0.1:19093/api/v2/alerts \
 单次不发群也可在容器内给桥发 `X-Dingtalk-Dry-Run: 1` 头，验证消息排版。
 
 **日常操作**：Alertmanager UI（<http://127.0.0.1:19093/#/silences>）可建静默；
-已配 `TSMHubDown` 抑制所有 `warning|info`（网关整体掉线时不再刷上游连带告警）；
+已配 `TSMHubLumeDown` 抑制所有 `warning|info`（网关整体掉线时不再刷上游连带告警）；
 `group_by: [alertname, provider]` 合并同类，`repeat_interval: 4h` 长期故障才重发。
 
 | 现象 | 排查 |
