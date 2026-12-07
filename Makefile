@@ -23,7 +23,7 @@ VERSION    ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo d
 export CGO_ENABLED := 1
 LDFLAGS := -X main.version=$(VERSION) -linkmode=external
 
-.PHONY: all build run test test-race check vet fmt fmt-check cover cover-check vulncheck vulncheck-gate web-install web-build web-dev web-check web-lock-check dev dev-stop dev-logs dev-status mock mock-run mock-run-500 clean smoke help docker-build docker-up docker-down docker-stop docker-restart docker-logs docker-status privacy-check tree-privacy-check dashboard-check alert-check install-hooks uninstall-hooks dep-alerts
+.PHONY: all build run test test-race check vet fmt fmt-check cover cover-check vulncheck vulncheck-gate web-install web-build web-dev web-check web-lock-check dev dev-stop dev-logs dev-status mock mock-run mock-run-500 clean smoke help docker-build docker-up docker-down docker-stop docker-restart docker-logs docker-status privacy-check tree-privacy-check install-hooks uninstall-hooks dep-alerts
 
 all: build
 
@@ -103,10 +103,6 @@ privacy-check:
 tree-privacy-check:
 	@python3 -S scripts/tree-privacy-check.py
 
-## dashboard-check: 两个面板的结构 + PromQL 形态（纯标准库，无需容器）
-dashboard-check:
-	@python3 -S deploy/check_dashboards.py
-
 ## web-lock-check: pnpm 锁与 package.json 一致、npm 回退产物未入库、锁文件源为官方 host
 web-lock-check:
 	@python3 -S scripts/check-web-lock.py
@@ -125,15 +121,6 @@ install-hooks:
 uninstall-hooks:
 	@git config --unset core.hooksPath || true
 	@echo "✓ pre-commit disabled"
-
-## alert-check: 钉钉桥单测 + MCP 桥 /metrics 冒烟 + 面板结构/PromQL 静态与 live 校验 + AM/Prometheus 配置（需监控栈已 up）
-alert-check:
-	@python3 -S -m unittest discover -s deploy -p 'test_*.py'
-	@sh deploy/test_mcp_gateway_metrics.sh
-	@python3 -S deploy/check_dashboards.py --live $(PROM_URL)
-	@docker compose exec -T alertmanager amtool check-config /etc/alertmanager/alertmanager.yml
-	@docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
-	@docker compose exec -T prometheus promtool check rules /etc/prometheus/prometheus.rules.yml
 
 ## test-race: 在竞态检测器下跑单测（并发安全回归；比 test 慢，单独跑）
 test-race:

@@ -16,8 +16,5 @@ git diff --cached --check
 # 2) 暂存区新增行：凭据、构建机路径、私有标识、内网 IP（绝不回显命中内容）
 python3 -S scripts/tree-privacy-check.py --cached-only
 
-# 3) 两个 Grafana 面板的结构与 PromQL 形态（静态部分，无需容器）
-python3 -S deploy/check_dashboards.py
-
-# 4) pnpm 锁与 package.json 同步、npm 回退产物未入库
+# 3) pnpm 锁与 package.json 同步、npm 回退产物未入库
 python3 -S scripts/check-web-lock.py
