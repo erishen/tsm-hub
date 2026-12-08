@@ -20,15 +20,8 @@ updates:
       - "dependencies"
       - "frontend"
 
-  # MCP 桥接依赖（mcp/）
-  - package-ecosystem: "npm"
-    directory: "/mcp"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 3
-    labels:
-      - "dependencies"
-      - "mcp"
+  # （MCP 桥接依赖条目已随 fd70110 运行时资产移交 tsmhub-lume 移除；
+  #   残留的 /mcp 条目会让 Dependabot 每周报 updater 错误。）
 
   # GitHub Actions 自身版本
   - package-ecosystem: "github-actions"
