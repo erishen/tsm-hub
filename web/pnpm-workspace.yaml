@@ -47,3 +47,12 @@ allowBuilds:
   esbuild: true
   lmdb: false
   msgpackr-extract: false
+
+minimumReleaseAgeExclude:
+  - '@angular/common@22.3.4'
+  - '@angular/compiler-cli@22.3.4'
+  - '@angular/compiler@22.3.4'
+  - '@angular/core@22.3.4'
+  - '@angular/forms@22.3.4'
+  - '@angular/platform-browser@22.3.4'
+  - '@angular/router@22.3.4'
