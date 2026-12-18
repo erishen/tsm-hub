@@ -6,7 +6,7 @@
 > Expose only your own `sk-tr-…` keys to clients; internally route OpenAI-compatible requests to multiple configured upstream providers,
 > with a built-in capability pool (generic tools + Agent Skills + MCP servers + Docker sandbox + session memory) that every downstream client gets for free.
 
-- **Backend**: Go 1.26.11, single binary, stdlib-first — three direct dependencies: `modernc.org/sqlite` (pure-Go driver), `github.com/dop251/goja` (JS runtime for the Fastpath detector sandbox), and `github.com/fsnotify/fsnotify` (config hot-reload watcher)
+- **Backend**: Go 1.26.12, single binary, stdlib-first — three direct dependencies: `modernc.org/sqlite` (pure-Go driver), `github.com/dop251/goja` (JS runtime for the Fastpath detector sandbox), and `github.com/fsnotify/fsnotify` (config hot-reload watcher)
 - **Frontend**: Angular 19 (standalone + signals), build output `embed`ded into the Go binary
 - **Storage**: JSON config (atomic writes) + JSONL usage logs + SQLite (memory/audit logs), no external DB required
 - **Protocol**: OpenAI-compatible client API (`/v1/chat/completions`, `/v1/models`, …), with SSE streaming passthrough; **upstream protocol adapter layer** supports 13 protocols (OpenAI/Anthropic/Azure/Gemini/Bedrock/SageMaker/Cohere/Mistral/HuggingFace/Replicate/Together/Fireworks/Groq) + 12 China platforms (all OpenAI-compatible)
@@ -880,7 +880,7 @@ variable to the `tsm-hub` service in `docker-compose.yml`, then
 make check         # Aggregate local gate: fmt-check + test + vet + privacy-check + tree-privacy-check + dashboard-check + web-lock-check (no containers needed)
 make test          # All Go packages (runs the fmt-check gate first)
 make fmt-check     # Fails on any gofmt -l output
-make cover         # Coverage (auto-falls back to a complete Go 1.26.11 SDK under ~/sdk; override with GO=...)
+make cover         # Coverage (auto-falls back to a complete Go 1.26.12 SDK under ~/sdk; override with GO=...)
 make cover-check   # Run cover, then enforce the COVER_MIN floor (self-tests the parser first)
 make vulncheck     # Full govulncheck report (pinned version; needs network for the Go vuln DB)
 make vulncheck-gate # CI gate: all reachable vulns fail (VULN_STRICT=1 by default)
@@ -908,8 +908,8 @@ push to `main`, every PR, and manual `workflow_dispatch`:
   `internal/web/dist/browser` only has `.gitkeep`;
 - `vuln`: `make vulncheck-gate` with a pinned `govulncheck` version. **All reachable
   vulnerabilities fail the job**, including standard-library ones: `go.mod` pins Go
-  1.26.11 (the patch level that fixes the 12 advisories left behind by the 1.25
-  branch), so `VULN_STRICT=1` is the default and stays green. `VULN_STRICT=0` is
+  1.26.12 (the patch level that fixes the `net/http` advisories GO-2026-7049,
+  GO-2026-7051 and GO-2026-7052), so `VULN_STRICT=1` is the default and stays green. `VULN_STRICT=0` is
   only a temporary escape hatch if the toolchain ever lags; the raw JSON report is
   uploaded as an artifact.
 
