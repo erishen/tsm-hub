@@ -259,6 +259,23 @@
       1.26.11 实编通过；`go mod tidy` 顺带把 `fsnotify` 从 indirect 扶正为直接
       依赖（配置热加载本来就 import 了它）
 
+- [x] **Go 工具链升级到 1.26.12**（2026-12-18 完成，起因 `vuln` job 转红）：
+      run 50300318848 的 `vuln` 报 `reachable 3 (third-party 0, stdlib 3)`，三条全在
+      标准库 `net/http`：GO-2026-7049（HTTPS 代理按 target authority 复用 HTTP/2 连接）、
+      GO-2026-7051（IDNA 处理过量 CPU）、GO-2026-7052（ReverseProxy 转发大量 trailer
+      时过量 CPU），均 fixed in v1.26.12；`VULN_STRICT=1` 下硬失败。注意
+      `Process completed with exit code 2` 是 **make** 的退出码（门禁脚本自己返回 1），
+      不是扫描器故障 —— 三条公告已列在日志里，artifact `govulncheck-report` 留档。
+      修法只是把 `go.mod` 的 go 指令抬到 **1.26.12**：`setup-go` 按 go-version-file
+      装 1.26.12，Dockerfile 的 `golang:1.26-alpine` 是移动标签、实测镜像内已是
+      go1.26.12，两边天然对齐。同步三处：`go.mod`、共享 `go.work`（否则本地 `go work`
+      报「module . requires go >= 1.26.12, but go.work lists go 1.26.11」）、
+      `make cover` 的 SDK 回退（改为优先 `~/sdk/go$(GO_REQ)`，版本从 go.mod 现读，
+      不再写死 —— 这次就是写死才差点让覆盖率目标跟着失效）。实扫
+      `reachable 0 / third-party 0 / stdlib 0 / informational 0`。
+      ⚠️ 本机 `~/sdk` 仍只有 `go1.26.11`，`make cover` 会回退到它；`make test` /
+      构建不受影响（GOTOOLCHAIN 自动取 1.26.12）。要跑覆盖率请装 1.26.12 SDK
+
 ---
 
 ## 技术债（当前量级可接受，QPS 上千时优化）

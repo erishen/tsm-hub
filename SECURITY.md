@@ -13,8 +13,8 @@
 | 更早的提交或自行 fork 的旧副本 | ❌ 否，请先在 `main` 上复现 |
 
 本项目是**自托管**软件：更新二进制、升级构建用的 Go 工具链、以及加固运行环境
-都由部署方负责。当前 `go.mod` 钉在 **Go 1.26.11**（该补丁版修掉了 Go 1.25 分支
-遗留的 12 条标准库公告）；CI 的 `make vulncheck-gate` 默认 `VULN_STRICT=1`，
+都由部署方负责。当前 `go.mod` 钉在 **Go 1.26.12**（该补丁版修掉了
+GO-2026-7049/7051/7052 三条 `net/http` 可达公告）；CI 的 `make vulncheck-gate` 默认 `VULN_STRICT=1`，
 第三方与标准库的可达漏洞**一律硬失败**，不再有 WARN 豁免。后续工具链升级见
 [docs/TODO.md](./docs/TODO.md)。
 

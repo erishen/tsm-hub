@@ -31,7 +31,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # go.mod 声明 go 1.26.11；用 go-version-file 而非硬编码，避免工具链漂移。
+      # go.mod 声明 go 1.26.12；用 go-version-file 而非硬编码，避免工具链漂移。
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -110,8 +110,8 @@ jobs:
 
       # 固定 govulncheck 版本，避免 @latest 的供应链漂移。扫描器只访问 vuln.go.dev，
       # 请求里仅含「已知存在漏洞的模块路径」，不上传源码或私有依赖名。
-      # go.mod 钉在 Go 1.26.11（已修掉此前 12 条标准库公告），VULN_STRICT=1
-      # 让标准库告警同样硬失败；第三方依赖里被真实调用到的漏洞本来就是硬失败。
+      # go.mod 钉在 Go 1.26.12（修掉 GO-2026-7049/7051/7052 三条 net/http 公告），
+      # VULN_STRICT=1 让标准库告警同样硬失败；第三方依赖里被真实调用到的漏洞本来就是硬失败。
       - name: Reachable dependency vulnerabilities
         run: make vulncheck-gate
 

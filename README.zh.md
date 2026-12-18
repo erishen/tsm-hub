@@ -5,7 +5,7 @@
 > 自制 Token Key + 智能路由的 LLM 网关：对外只暴露自己签发的 `sk-tr-…` Key，
 > 内部把 OpenAI 兼容请求智能路由到配置好的多家上游模型。
 
-- **后端**：Go 1.26.11，单二进制、标准库优先——直接依赖三个：`modernc.org/sqlite`（纯 Go 驱动）、`github.com/dop251/goja`（Fastpath 检测器的 JS 沙箱）与 `github.com/fsnotify/fsnotify`（配置热加载监听）
+- **后端**：Go 1.26.12，单二进制、标准库优先——直接依赖三个：`modernc.org/sqlite`（纯 Go 驱动）、`github.com/dop251/goja`（Fastpath 检测器的 JS 沙箱）与 `github.com/fsnotify/fsnotify`（配置热加载监听）
 - **前端**：Angular 19（standalone + signals），构建产物 `embed` 进 Go 二进制
 - **存储**：JSON 配置文件（原子写）+ JSONL 用量流水 + SQLite（记忆/审计日志），无需外部数据库
 - **协议**：客户端 OpenAI 兼容（`/v1/chat/completions`、`/v1/models`…），含 SSE 流式透传；**上游协议适配层**支持 13 种协议（OpenAI/Anthropic/Azure/Gemini/Bedrock/SageMaker/Cohere/Mistral/HuggingFace/Replicate/Together/Fireworks/Groq）+ 12 个国内平台（均 OpenAI 兼容）
@@ -687,7 +687,7 @@ python3 -S scripts/config-privacy-check.py --redact   # 只脱敏 *.bak-*，绝�
 make check        # 聚合门禁：fmt-check + test + vet + privacy-check + tree-privacy-check + dashboard-check + web-lock-check（纯本地，不依赖容器）
 make test         # 全部 Go 包（先跑 fmt-check 门禁）
 make fmt-check    # gofmt -l 非空即失败
-make cover        # 覆盖率（自动回退到 ~/sdk 下完整 Go 1.26.11 SDK；可用 GO=... 指定）
+make cover        # 覆盖率（自动回退到 ~/sdk 下完整 Go 1.26.12 SDK；可用 GO=... 指定）
 make cover-check  # 跑 cover 后按 COVER_MIN 卡下限（先自测解析器，空/坏 profile 一律失败）
 make vulncheck    # 固定版本 govulncheck 原始报告（需联网访问 Go 漏洞库）
 make vulncheck-gate # CI 门禁：所有可达漏洞（含标准库）硬失败，默认 VULN_STRICT=1
@@ -712,8 +712,8 @@ make dep-alerts   # 报告型：汇总 Dependabot open 告警（需 gh CLI，不
   （profile 缺失/为空/格式错误都硬失败）。下限按干净克隆实测值留余量——那里
   `internal/web/dist/browser` 只有 `.gitkeep`，前端产物相关用例会 SKIP；
 - `vuln`：`make vulncheck-gate` 用固定版本 `govulncheck` 扫描。**所有可达漏洞
-  一律硬失败**，含标准库：`go.mod` 钉在 Go 1.26.11（正是修掉 Go 1.25 分支遗留
-  12 条公告的补丁版），因此 `VULN_STRICT=1` 默认开启且保持常绿。
+  一律硬失败**，含标准库：`go.mod` 钉在 Go 1.26.12（正是修掉 `net/http`
+  GO-2026-7049/7051/7052 三条可达公告的补丁版），因此 `VULN_STRICT=1` 默认开启且保持常绿。
   `VULN_STRICT=0` 只是工具链万一落后时的临时退路；原始 JSON 报告作为 artifact 留档。
 
 权限收敛为 `contents: read`，且刻意不用 `pull_request_target`（fork PR 自带的测试代码
