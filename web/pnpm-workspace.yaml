@@ -1,4 +1,8 @@
 # pnpm 11+ 配置（package.json 的 pnpm.* 字段已不被读取）
+# 单包工程也要显式声明 packages：pnpm 9/10 遇到 workspace 文件缺该字段会直接
+# 报 ERROR packages field missing or empty（Dependabot updater 同型失败）。
+packages:
+  - "."
 overrides:
   # 这一组是 Dependabot 报出来的传递依赖补丁点，全部落在 web 的开发工具链
   # （Angular CLI / webpack-dev-server / vite / sigstore）里，不进前端产物；
