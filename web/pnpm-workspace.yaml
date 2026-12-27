@@ -32,6 +32,7 @@ overrides:
   # glob 的补丁点只对 14.0.6+ 开放;上游 pacote/cacache 链仍在 13.x。
   glob: 15.0.0
   source-map-js: 1.3.0
+  postcss-selector-parser: 7.1.8
   webpack-dev-middleware: 7.4.6
   uuid: 11.1.1
   # http-proxy-middleware 有两条独立分支:webpack-dev-server 吃 2.x,
