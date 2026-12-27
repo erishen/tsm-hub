@@ -29,5 +29,10 @@
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "22.3.2",
     "typescript": "~6.0.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss-selector-parser": "7.1.8"
+    }
   }
 }
